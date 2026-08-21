@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Internship Application Tracker</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">APPLICATION TRACKER</p>
+        <h1>Track your application</h1>
+        <p class="intro">Extract details from the current job page, review them, then save a local record ready for Sheets sync.</p>
+      </header>
+
+      <button id="track-button" class="primary" type="button">Track Current Application</button>
+      <p id="message" class="message" aria-live="polite"></p>
+
+      <form id="application-form" hidden>
+        <div class="source-row"><span>Detected source</span><strong id="source">Generic page</strong></div>
+        <div class="field-grid">
+          <label>Role <input name="role" required autocomplete="off" /></label>
+          <label>Company <input name="company" required autocomplete="organization" /></label>
+          <label>Industry <input name="industry" autocomplete="off" /></label>
+          <label>Location <input name="location" autocomplete="off" /></label>
+          <label>Apply Date <input name="applyDate" type="date" required /></label>
+          <label>Open Date <input name="openDate" type="date" /></label>
+          <label>Deadline <input name="deadline" type="date" /></label>
+          <label>Status
+            <select name="status">
+              <option>Not Started</option><option selected>Applied</option><option>OA / Assessment</option><option>Interview</option><option>Offer</option><option>Rejected</option><option>Withdrawn</option>
+            </select>
+          </label>
+        </div>
+        <label>Job URL <input name="jobUrl" type="url" required /></label>
+        <label>Notes <textarea name="notes" rows="3" placeholder="Optional context for your future self"></textarea></label>
+        <div class="actions"><button id="save-button" class="primary" type="submit">Save Local Record</button></div>
+      </form>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

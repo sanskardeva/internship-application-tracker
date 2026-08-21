@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+token*.json
+oauth*.json
+local-settings*.json
+.DS_Store
+Thumbs.db
+*.log
+
+# User-specific extension configuration and exports
+settings.local.json
+application-export.*
