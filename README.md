@@ -6,14 +6,14 @@ A privacy-conscious Chrome extension for collecting internship and research oppo
 
 - Manual **Track Current Application** action for the open tab
 - Generic extraction from structured JobPosting JSON-LD and common page markup
-- Initial adapter architecture for Greenhouse, Lever, Ashby, and Workday
+- Initial adapters for Microsoft Careers, Greenhouse, Lever, Ashby, and Workday
 - Editable fields matching the future Google Sheet schema
 - Local-only pending records with a warning for likely duplicates
 - No OAuth, Google Sheets access, or network transmission in this release
 
 ## Architecture
 
-The popup injects a content script into the user-selected active tab. The script identifies the ATS, combines an ATS-specific adapter with generic page extraction, and returns a normalized `JobApplication` for review. The service worker validates and stores approved local records. See [architecture documentation](docs/architecture.md).
+The popup injects a content script into the user-selected active tab. The script identifies the ATS, combines an ATS-specific adapter with generic page extraction, and returns a normalized `JobApplication` for review. Extraction prefers job-specific adapter data over page-wide generic fallbacks, and rejects headings such as “Jobs”. The service worker validates and stores approved local records. See [architecture documentation](docs/architecture.md).
 
 ## Develop
 

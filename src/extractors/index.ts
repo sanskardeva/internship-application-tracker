@@ -18,6 +18,7 @@ export function extractApplication(context: PageContext): ExtractionResult {
   const source = detectAts(context.url);
   const generic = genericFields(context);
   const adapter = atsExtractors.find((extractor) => extractor.source === source);
+  // Site adapters run last: their selected-detail information is more specific than page-wide markup.
   const fields = adapter ? mergeFields(generic, adapter.extract(context)) : generic;
   const populatedCount = [fields.role, fields.company, fields.location].filter(Boolean).length;
 

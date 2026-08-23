@@ -1,12 +1,59 @@
-import { textAt } from "./dom";
+import { cleanText, firstElement, isMeaningfulJobTitle, metaContent, textAt, textByLabel, visibleDateToIso } from "./dom";
 import type { JobExtractor } from "./types";
+
+function humanReadableCompanyFromTitle(document: Document): string {
+  const pageTitle = cleanText(document.title);
+  const match = pageTitle.match(/\bat\s+(.+?)(?:\s+[|–—-]\s+.*)?$/i);
+  return cleanText(match?.[1]);
+}
+
+function microsoftJobNumber(root: ParentNode, url: string): string {
+  const fromLabel = textByLabel(root, ["Job number", "Job ID", "Requisition ID"]);
+  const fromAttribute = root.querySelector("[data-job-number], [data-job-id], [data-requisition-id]")?.getAttribute("data-job-number") ??
+    root.querySelector("[data-job-number], [data-job-id], [data-requisition-id]")?.getAttribute("data-job-id") ??
+    root.querySelector("[data-job-number], [data-job-id], [data-requisition-id]")?.getAttribute("data-requisition-id");
+  const fromUrl = new URL(url).searchParams.get("jobId") ?? new URL(url).searchParams.get("jobNumber");
+  const candidate = cleanText(fromLabel || fromAttribute || fromUrl);
+  return /^[\w-]+$/.test(candidate) ? candidate : "";
+}
+
+function microsoftJobUrl(root: ParentNode, contextUrl: string, jobNumber: string): string {
+  if (!jobNumber) return contextUrl;
+  const linkedJob = Array.from(root.querySelectorAll<HTMLAnchorElement>("a[href]")).find((anchor) => anchor.href.includes(jobNumber));
+  if (linkedJob) return linkedJob.href;
+
+  const current = new URL(contextUrl);
+  if (current.pathname.includes(jobNumber)) return `${current.origin}${current.pathname}`;
+  return new URL(`/careers/job/${encodeURIComponent(jobNumber)}`, current.origin).toString();
+}
+
+export const microsoftExtractor: JobExtractor = {
+  source: "microsoft",
+  extract: (context) => {
+    const detail = firstElement(context.document, [
+      "[data-testid*='job-detail']", "[data-automation-id*='job-detail']", "[data-job-detail]", "[data-selected-job]",
+      "#job-details", ".job-details", ".job-detail"
+    ]) ?? context.document;
+    const jobNumber = microsoftJobNumber(detail, context.url);
+    return {
+      role: textAt(detail, ["[data-testid*='job-title']", "[data-automation-id*='job-title']", "[data-job-title]", "h1", "h2"], isMeaningfulJobTitle),
+      company: "Microsoft",
+      location: textByLabel(detail, ["Location", "Locations"]) || textAt(detail, ["[data-testid*='location']", "[data-automation-id*='location']", "[data-job-location]", ".job-location"]),
+      openDate: visibleDateToIso(textByLabel(detail, ["Date posted", "Posted date"])),
+      jobUrl: microsoftJobUrl(detail, context.url, jobNumber)
+    };
+  }
+};
 
 export const greenhouseExtractor: JobExtractor = {
   source: "greenhouse",
   extract: ({ document }) => ({
-    role: textAt(document, ["#header h1", ".app-title", "h1"]),
-    company: textAt(document, ["#header .company-name", ".company-name"]),
-    location: textAt(document, ["#header .location", ".location"])
+    role: textAt(document, [".job__title", "[data-testid='job-title']", "#header h1", "h1"], isMeaningfulJobTitle),
+    company:
+      textAt(document, [".job__company", "[data-testid='company-name']", "#header .company-name", ".company-name"]) ||
+      metaContent(document, ["greenhouse:company", "og:site_name"]) ||
+      humanReadableCompanyFromTitle(document),
+    location: textAt(document, [".job__location", "[data-testid='job-location']", "#header .location", ".location"])
   })
 };
 
@@ -34,4 +81,4 @@ export const workdayExtractor: JobExtractor = {
   })
 };
 
-export const atsExtractors: JobExtractor[] = [greenhouseExtractor, leverExtractor, ashbyExtractor, workdayExtractor];
+export const atsExtractors: JobExtractor[] = [microsoftExtractor, greenhouseExtractor, leverExtractor, ashbyExtractor, workdayExtractor];

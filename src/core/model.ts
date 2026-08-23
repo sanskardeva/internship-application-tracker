@@ -9,7 +9,7 @@ export const APPLICATION_STATUSES = [
 ] as const;
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
-export type ApplicationSource = "greenhouse" | "lever" | "ashby" | "workday" | "generic";
+export type ApplicationSource = "microsoft" | "greenhouse" | "lever" | "ashby" | "workday" | "generic";
 
 /** The internal representation that will later map to the Sheet's named headers. */
 export interface JobApplication {
