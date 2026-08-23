@@ -130,10 +130,6 @@ export function hasOAuthConfiguration(): boolean {
   return runtimeAuthenticator().configured();
 }
 
-export function oauthProvider(): AuthProvider | undefined {
-  return runtimeAuthenticator().provider();
-}
-
 export async function withGoogleSheetsClient<T>(interactive: boolean, operation: (client: GoogleSheetsClient) => Promise<T>): Promise<T> {
   const authenticator = runtimeAuthenticator();
   let accessToken = await authenticator.getToken(interactive);

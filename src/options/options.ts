@@ -77,7 +77,7 @@ async function load(): Promise<void> {
   spreadsheetId.value = response.settings.spreadsheetId;
   sheetName.value = response.settings.sheetName;
   oauthState.textContent = response.oauthConfigured
-    ? `OAuth is configured for ${response.oauthProvider === "web" ? "this browser's web authorization flow" : "Chrome Identity"}. Connect to grant this extension access to Google Sheets.`
+    ? "OAuth is configured. This browser will use its supported Google authorization flow when you connect."
     : "OAuth is not configured in this build. Follow docs/google-sheets-integration.md, then rebuild.";
   connectButton.disabled = !response.oauthConfigured;
   testButton.disabled = !response.oauthConfigured;
