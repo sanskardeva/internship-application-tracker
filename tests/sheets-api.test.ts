@@ -1,0 +1,26 @@
+import { describe, expect, it, vi } from "vitest";
+import { GoogleSheetsClient, GoogleSheetsApiError } from "../src/sheets/api";
+
+describe("GoogleSheetsClient", () => {
+  it("authorizes and appends a row through the Sheets API", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ updates: { updatedRows: 1 } }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    }));
+    const client = new GoogleSheetsClient("test-token", fetcher);
+    await client.appendValues("sheet-id", "'Internship Tracker'!A1:J", ["Role", "Company"]);
+
+    const [url, init] = fetcher.mock.calls[0];
+    expect(String(url)).toContain("sheets.googleapis.com/v4/spreadsheets/sheet-id/values/");
+    expect(String(url)).toContain(":append?valueInputOption=RAW");
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-token");
+    expect(JSON.parse(String(init?.body))).toEqual({ majorDimension: "ROWS", values: [["Role", "Company"]] });
+  });
+
+  it("surfaces Google API errors without exposing tokens", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ error: { message: "Forbidden" } }), {
+      status: 403, headers: { "Content-Type": "application/json" }
+    }));
+    await expect(new GoogleSheetsClient("secret-token", fetcher).getMetadata("sheet-id"))
+      .rejects.toEqual(new GoogleSheetsApiError("Forbidden", 403));
+  });
+});

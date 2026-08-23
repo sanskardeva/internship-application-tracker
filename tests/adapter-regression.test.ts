@@ -18,7 +18,7 @@ describe("existing ATS adapters", () => {
   });
 
   it("keeps Workday role and location extraction", () => {
-    expect(extract("<div data-automation-id='jobPostingHeader'>Research Intern</div><div data-automation-id='locations'>Cambridge, MA</div>", "https://acme.myworkdayjobs.com/en-US/careers/job/123"))
-      .toMatchObject({ source: "workday", role: "Research Intern", location: "Cambridge, MA" });
+    expect(extract("<div data-automation-id='jobPostingHeader'>Research Intern</div><div data-automation-id='locations'>locationsCincinnati, OH</div>", "https://acme.myworkdayjobs.com/en-US/careers/job/123"))
+      .toMatchObject({ source: "workday", role: "Research Intern", location: "Cincinnati, OH" });
   });
 });

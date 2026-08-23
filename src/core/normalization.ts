@@ -2,6 +2,14 @@ import { APPLICATION_STATUSES, type ApplicationStatus, type JobApplication } fro
 
 const trim = (value: string): string => value.replace(/\s+/g, " ").trim();
 
+export function normalizeLocation(value: string): string {
+  let normalized = trim(value);
+  normalized = normalized.replace(/^locations?\s*:\s*/i, "");
+  normalized = normalized.replace(/^locations?\s+/i, "");
+  normalized = normalized.replace(/^locations?(?=[A-Z])/, "");
+  return trim(normalized).replace(/[;,]\s*$/, "");
+}
+
 export function normalizeJobUrl(value: string): string {
   if (!value) return "";
 
@@ -32,7 +40,7 @@ export function normalizeApplication(application: JobApplication): JobApplicatio
     role: trim(application.role),
     company: trim(application.company),
     industry: trim(application.industry),
-    location: trim(application.location),
+    location: normalizeLocation(application.location),
     applyDate: trim(application.applyDate),
     openDate: trim(application.openDate),
     deadline: trim(application.deadline),

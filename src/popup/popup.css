@@ -18,3 +18,4 @@ textarea { resize: vertical; }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
 .source-row { display: flex; justify-content: space-between; margin-bottom: 13px; color: #53616e; font-size: 12px; }.source-row strong { color: #006b5a; text-transform: capitalize; }
 .actions { margin-top: 4px; }
+.text-button { width: 100%; margin-top: 10px; border: 0; background: transparent; color: #006b5a; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }

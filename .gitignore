@@ -9,6 +9,8 @@ coverage/
 credentials*.json
 token*.json
 oauth*.json
+!oauth.config.example.json
+oauth.local.json
 local-settings*.json
 .DS_Store
 Thumbs.db

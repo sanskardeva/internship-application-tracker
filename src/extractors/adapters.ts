@@ -1,4 +1,5 @@
 import { cleanText, firstElement, isMeaningfulJobTitle, metaContent, textAt, textByLabel, visibleDateToIso } from "./dom";
+import { normalizeLocation } from "../core/normalization";
 import type { JobExtractor } from "./types";
 
 function humanReadableCompanyFromTitle(document: Document): string {
@@ -90,7 +91,7 @@ export const workdayExtractor: JobExtractor = {
   source: "workday",
   extract: ({ document }) => ({
     role: textAt(document, ["[data-automation-id='jobPostingHeader']", "[data-automation-id='jobPostingHeader'] h1", "h1"]),
-    location: textAt(document, ["[data-automation-id='locations']", "[data-automation-id='jobPostingLocation']"])
+    location: normalizeLocation(textAt(document, ["[data-automation-id='locations']", "[data-automation-id='jobPostingLocation']"]))
   })
 };
 

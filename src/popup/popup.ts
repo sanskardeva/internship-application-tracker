@@ -5,8 +5,10 @@ const trackButton = document.querySelector<HTMLButtonElement>("#track-button")!;
 const saveButton = document.querySelector<HTMLButtonElement>("#save-button")!;
 const message = document.querySelector<HTMLParagraphElement>("#message")!;
 const source = document.querySelector<HTMLElement>("#source")!;
+const settingsButton = document.querySelector<HTMLButtonElement>("#settings-button")!;
 let extractedMetadata: Pick<JobApplication, "source" | "detectedAt"> | undefined;
 let confirmDuplicate = false;
+let syncRecordId: string | undefined;
 
 function setMessage(text: string, kind: "" | "error" | "success" = ""): void {
   message.textContent = text;
@@ -25,7 +27,9 @@ function populate(application: JobApplication): void {
   extractedMetadata = { source: application.source, detectedAt: application.detectedAt };
   form.hidden = false;
   confirmDuplicate = false;
-  saveButton.textContent = "Save Local Record";
+  syncRecordId = undefined;
+  saveButton.textContent = "Add to Tracker";
+  saveButton.disabled = false;
 }
 
 async function messageCurrentTab(messagePayload: { type: string }): Promise<{ ok: boolean; result?: ExtractionResult; error?: string }> {
@@ -55,6 +59,8 @@ trackButton.addEventListener("click", async () => {
   }
 });
 
+settingsButton.addEventListener("click", () => void chrome.runtime.openOptionsPage());
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!extractedMetadata) return;
@@ -68,19 +74,23 @@ form.addEventListener("submit", async (event) => {
   };
   saveButton.disabled = true;
   try {
-    const response = await chrome.runtime.sendMessage({ type: "SAVE_LOCAL_APPLICATION", application, confirmDuplicate });
+    const response = await chrome.runtime.sendMessage({ type: "SYNC_APPLICATION", application, confirmDuplicate, syncRecordId });
+    syncRecordId = response.syncRecordId ?? syncRecordId;
     if (response.ok) {
-      setMessage("Saved locally. Google Sheets sync will be added in Stage 2.", "success");
+      setMessage(`✓ Added ${application.company} — ${application.role} to tracker`, "success");
       confirmDuplicate = false;
-      saveButton.textContent = "Save Local Record";
+      saveButton.textContent = "Added to Tracker";
+      saveButton.disabled = true;
     } else if (response.duplicates) {
       confirmDuplicate = true;
-      saveButton.textContent = "Save Anyway";
-      setMessage(`Likely duplicate: ${response.duplicates[0].reasons.join("; ")}. Review it, then choose Save Anyway to keep both.`, "error");
+      saveButton.textContent = "Add Anyway";
+      setMessage(`This application may already be in your tracker (${response.duplicates[0].reasons.join("; ")}). Review it, then choose Add Anyway to keep both.`, "error");
     } else {
-      setMessage((response.errors as string[] | undefined)?.join(" ") ?? "Could not save this record.", "error");
+      const detail = (response.errors as string[] | undefined)?.join(" ") ?? response.error ?? "Could not add this application.";
+      setMessage(response.savedLocally ? `Saved locally; sync failed: ${detail} Retry here or from Settings.` : detail, "error");
+      if (response.savedLocally) saveButton.textContent = "Retry Sync";
     }
   } finally {
-    saveButton.disabled = false;
+    saveButton.disabled = saveButton.textContent === "Added to Tracker";
   }
 });
