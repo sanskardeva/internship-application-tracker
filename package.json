@@ -10,7 +10,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build -- --without-oauth"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build -- --without-oauth --check-only"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.307",

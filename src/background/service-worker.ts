@@ -1,6 +1,6 @@
 import { normalizeApplication, validateApplication } from "../core/normalization";
 import type { JobApplication } from "../core/model";
-import { disconnectGoogle, hasOAuthConfiguration, withGoogleSheetsClient } from "../google/auth";
+import { disconnectGoogle, hasOAuthConfiguration, oauthProvider, withGoogleSheetsClient } from "../google/auth";
 import { GoogleSheetsApiError } from "../sheets/api";
 import { TrackerSchemaError } from "../sheets/schema";
 import { appendApplication, findTrackerDuplicates, testTrackerConnection, TrackerConfigurationError } from "../sheets/tracker";
@@ -68,7 +68,7 @@ async function syncApplication(message: ExtensionMessage) {
 async function handleMessage(message: ExtensionMessage): Promise<unknown> {
   switch (message.type) {
     case "GET_SETTINGS":
-      return { ok: true, settings: await getSettings(), oauthConfigured: hasOAuthConfiguration() };
+      return { ok: true, settings: await getSettings(), oauthConfigured: hasOAuthConfiguration(), oauthProvider: oauthProvider() };
     case "SAVE_SETTINGS": {
       const settings = normalizeSettings(message.settings ?? {});
       await chrome.storage.local.set({ [TRACKER_SETTINGS_KEY]: settings });

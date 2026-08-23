@@ -1,6 +1,6 @@
 # Google Sheets integration setup
 
-Stage 2 uses Chrome's native Identity API and the Google Sheets REST API. The spreadsheet stays private: never enable “Anyone with the link can edit.”
+Stage 2 uses the browser Identity API and the Google Sheets REST API. The spreadsheet stays private: never enable “Anyone with the link can edit.” Chrome uses its native token API; Microsoft Edge uses the browser's OAuth web-auth callback flow.
 
 ## Google Cloud and OAuth setup
 
@@ -9,22 +9,34 @@ Stage 2 uses Chrome's native Identity API and the Google Sheets REST API. The sp
 3. Open **Google Auth Platform** (some consoles still label this **OAuth consent screen**). Configure Branding with an app name, support email, and developer contact.
 4. Configure the Audience. For personal development, choose **External**, keep the app in testing, and add your Google account under **Test users**. A Google Workspace project may use **Internal** when appropriate.
 5. Under Data Access/scopes, add `https://www.googleapis.com/auth/spreadsheets`.
-6. Build once with `npm run build`, load `dist` from `chrome://extensions`, and copy the extension ID shown on its card. Keep using this same unpacked-extension entry and folder so the ID remains stable.
-7. In Google Auth Platform, open **Clients → Create client**. Choose **Chrome Extension**, enter the extension ID, and create the client.
-8. Copy `oauth.config.example.json` to `oauth.local.json` and replace the placeholder with the Chrome extension OAuth client ID:
+6. Create the OAuth client(s) for the browser(s) you will use:
+
+   - **Chrome:** Load the unpacked build in `chrome://extensions`, copy its extension ID, then create a **Chrome Extension** OAuth client with that ID.
+   - **Microsoft Edge:** Load the unpacked build in `edge://extensions`, copy its Edge extension ID, then create a separate **Web application** OAuth client. Add this exact Authorized redirect URI, replacing the placeholder with the Edge extension ID:
+
+     ```text
+     https://<EDGE_EXTENSION_ID>.chromiumapp.org/google-oauth
+     ```
+
+     This is the value returned by `chrome.identity.getRedirectURL("google-oauth")`; the scheme, host, path, and trailing-slash behavior must exactly match the Cloud Console entry.
+
+7. Copy `oauth.config.example.json` to `oauth.local.json` and replace the placeholders for the browser clients you need:
 
    ```json
    {
-     "clientId": "123456789-example.apps.googleusercontent.com"
+     "chromeClientId": "123456789-chrome-client.apps.googleusercontent.com",
+     "edgeClientId": "123456789-edge-client.apps.googleusercontent.com"
    }
    ```
 
-9. Run `npm run build` again and click **Reload** on the existing extension card. Inspect `dist/manifest.json` to confirm the build inserted the `oauth2` block.
-10. Open the extension's **Details → Extension options**, click **Connect Google Account**, and approve Google Sheets access.
+   `clientId` remains accepted as a backwards-compatible alias for `chromeClientId`. Use a real client ID, not any `YOUR_...` placeholder. You may omit the client for a browser you do not use.
+
+8. Run `npm run build` again and click **Reload** on the existing extension card. A Chrome build inserts its `oauth2` block into `dist/manifest.json`; the Edge web-flow client is compiled into the local build and is not a secret.
+9. Open the extension's **Details → Extension options**, click **Connect Google Account**, and approve Google Sheets access.
 
 The normal build validates `oauth.local.json` before replacing `dist`. If the local OAuth configuration is incomplete, the last working build remains intact. To deliberately rebuild a non-connected extension while resolving OAuth setup, run `npm run build -- --without-oauth`; this omits the manifest OAuth block and therefore cannot connect to Google Sheets.
 
-Chrome's [`identity.getAuthToken`](https://developer.chrome.com/docs/extensions/reference/api/identity) obtains and caches short-lived access tokens. The project never writes tokens to `chrome.storage`, files, logs, or source control. A rejected/expired token is removed from Chrome's cache and requested again. **Disconnect** clears Chrome's cached authorization state.
+On Chrome, [`identity.getAuthToken`](https://developer.chrome.com/docs/extensions/reference/api/identity) obtains and caches short-lived access tokens. On Edge, which [does not support `identity.getAuthToken`](https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/api-support), the extension uses [`identity.launchWebAuthFlow`](https://developer.chrome.com/docs/extensions/reference/api/identity) and `getRedirectURL` to receive a short-lived Sheets token through its extension-specific callback. The Edge request includes a cryptographically generated state value; the response must match both that state and the exact extension callback origin/path before its bearer token is accepted. Edge tokens are held only in the active service-worker request and are never written to `chrome.storage`, files, logs, or source control. A web flow is repeated when Edge needs a new token. **Disconnect** clears Chrome's cached authorization state; there is no Edge token persistence to clear.
 
 ## OAuth scope
 
@@ -51,7 +63,7 @@ Headers may be reordered and may contain extra whitespace. They are matched by n
 - Local/private: `oauth.local.json`, spreadsheet ID/tab settings, Google authorization state, and application sync records.
 - Never commit: client configuration for your personal extension, access tokens, spreadsheet IDs, or application data.
 
-The OAuth client ID is not a client secret, and Chrome extension clients do not use a client secret. This project still keeps the ID in the ignored local file to avoid publishing user-specific configuration.
+OAuth client IDs are not client secrets. Chrome extension clients do not use a client secret; the Edge web flow uses a public web client ID with an extension-specific redirect URI and does not send a client secret. This project still keeps IDs in the ignored local file to avoid publishing user-specific configuration.
 
 ## First real synchronization test
 
@@ -64,12 +76,12 @@ The OAuth client ID is not a client secret, and Chrome extension clients do not 
 
 If authentication, access, or the network fails, the reviewed application is retained in local extension storage with `pending`, `failed`, or `synced` state. Open **Google Sheets settings** to retry pending/failed records. This is intentionally a simple recovery queue, not an automatic background sync engine.
 
-## Chrome permissions
+## Browser permissions
 
 - `activeTab`: read only the page where the user explicitly invokes tracking.
 - `scripting`: inject the extraction content script into that active tab.
 - `storage`: save local settings and sync/retry records.
-- `identity`: request and clear Google OAuth access through Chrome.
+- `identity`: request and clear Google OAuth access through Chrome or Edge.
 - `https://sheets.googleapis.com/*`: call only the Google Sheets API from extension pages/service worker.
 
 The extension does not request `<all_urls>`, persistent job-site host access, `identity.email`, or Google Drive access.

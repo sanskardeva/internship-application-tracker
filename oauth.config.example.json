@@ -1,3 +1,4 @@
 {
-  "clientId": "YOUR_CHROME_EXTENSION_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+  "chromeClientId": "YOUR_CHROME_EXTENSION_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+  "edgeClientId": "YOUR_EDGE_WEB_OAUTH_CLIENT_ID.apps.googleusercontent.com"
 }

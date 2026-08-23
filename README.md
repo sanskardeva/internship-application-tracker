@@ -38,7 +38,7 @@ If you make source changes, rebuild and click Chrome's reload icon for the exten
 
 ## Permissions and privacy
 
-The extension requests `activeTab`, `scripting`, `storage`, and `identity`, plus access only to `https://sheets.googleapis.com/*`. It can read a job page only after you invoke it on that tab. Google access uses Chrome Identity and the Sheets-only OAuth scope; tokens are cached by Chrome and never stored by this project. Failed sync records stay locally so applications are not silently lost. Do not put OAuth configuration, tokens, spreadsheet IDs, or application data in the repository.
+The extension requests `activeTab`, `scripting`, `storage`, and `identity`, plus access only to `https://sheets.googleapis.com/*`. It can read a job page only after you invoke it on that tab. Chrome uses native Identity tokens while Edge uses a validated browser OAuth callback; tokens are never stored by this project. Failed sync records stay locally so applications are not silently lost. Do not put OAuth configuration, tokens, spreadsheet IDs, or application data in the repository.
 
 ## Roadmap
 
