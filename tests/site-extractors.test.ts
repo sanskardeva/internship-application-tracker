@@ -9,7 +9,7 @@ function fixture(name: string): Document {
 }
 
 describe("Microsoft Careers selected-job extraction", () => {
-  it("uses the selected detail pane instead of the generic Jobs heading", () => {
+  it("prefers the actual job heading over generic position labels and extracts detail metadata", () => {
     const result = extractApplication({
       document: fixture("microsoft-selected-job.html"),
       url: "https://apply.careers.microsoft.com/careers?query=software",
@@ -18,13 +18,24 @@ describe("Microsoft Careers selected-job extraction", () => {
 
     expect(result.application).toMatchObject({
       source: "microsoft",
-      role: "Software Engineering INTERN",
+      role: "Technical Program Manager: Internship Opportunities",
       company: "Microsoft",
-      location: "Israel, Multiple Locations",
-      openDate: "2026-08-07",
-      jobUrl: "https://apply.careers.microsoft.com/careers/job/200047371",
+      location: "United States, Washington, Redmond",
+      openDate: "2026-08-03",
+      jobUrl: "https://apply.careers.microsoft.com/careers/job/200046366",
       industry: ""
     });
+    expect(result.application.role).not.toBe("Single Position");
+  });
+
+  it("leaves a role blank when only generic position labels are present", () => {
+    const result = extractApplication({
+      document: fixture("microsoft-generic-title.html"),
+      url: "https://apply.careers.microsoft.com/careers/job/1970393556953114",
+      now: new Date("2026-08-23T12:00:00Z")
+    });
+
+    expect(result.application.role).toBe("");
   });
 });
 

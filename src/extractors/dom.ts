@@ -1,6 +1,8 @@
 import type { ExtractedFields, PageContext } from "./types";
 
-const GENERIC_JOB_TITLES = new Set(["jobs", "careers", "job search", "search results", "search jobs", "job openings"]);
+const GENERIC_JOB_TITLES = new Set([
+  "jobs", "careers", "job search", "search results", "search jobs", "job openings", "single position", "multiple positions"
+]);
 
 export function cleanText(value: string | null | undefined): string {
   return value?.replace(/\s+/g, " ").trim() ?? "";

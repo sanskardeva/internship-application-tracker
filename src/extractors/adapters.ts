@@ -27,6 +27,11 @@ function microsoftJobUrl(root: ParentNode, contextUrl: string, jobNumber: string
   return new URL(`/careers/job/${encodeURIComponent(jobNumber)}`, current.origin).toString();
 }
 
+function isMicrosoftLocation(value: string): boolean {
+  const normalized = cleanText(value).toLocaleLowerCase().replace(/:$/, "");
+  return Boolean(normalized) && !["location", "locations", "primary location", "work location"].includes(normalized);
+}
+
 export const microsoftExtractor: JobExtractor = {
   source: "microsoft",
   extract: (context) => {
@@ -36,9 +41,17 @@ export const microsoftExtractor: JobExtractor = {
     ]) ?? context.document;
     const jobNumber = microsoftJobNumber(detail, context.url);
     return {
-      role: textAt(detail, ["[data-testid*='job-title']", "[data-automation-id*='job-title']", "[data-job-title]", "h1", "h2"], isMeaningfulJobTitle),
+      role: textAt(detail, [
+        "[data-testid*='job-heading']", "[data-automation-id*='job-heading']", "[data-testid*='job-title']",
+        "[data-automation-id*='job-title']", "[data-job-title]", "h1", "h2"
+      ], isMeaningfulJobTitle),
       company: "Microsoft",
-      location: textByLabel(detail, ["Location", "Locations"]) || textAt(detail, ["[data-testid*='location']", "[data-automation-id*='location']", "[data-job-location]", ".job-location"]),
+      location:
+        textByLabel(detail, ["Location", "Locations", "Primary location", "Work location"]) ||
+        textAt(detail, [
+          "[data-testid*='job-location']", "[data-automation-id*='job-location']", "[data-testid*='location']",
+          "[data-automation-id*='location']", "[data-job-location]", ".job-location"
+        ], isMicrosoftLocation),
       openDate: visibleDateToIso(textByLabel(detail, ["Date posted", "Posted date"])),
       jobUrl: microsoftJobUrl(detail, context.url, jobNumber)
     };
