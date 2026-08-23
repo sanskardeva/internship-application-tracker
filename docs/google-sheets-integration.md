@@ -22,6 +22,8 @@ Stage 2 uses Chrome's native Identity API and the Google Sheets REST API. The sp
 9. Run `npm run build` again and click **Reload** on the existing extension card. Inspect `dist/manifest.json` to confirm the build inserted the `oauth2` block.
 10. Open the extension's **Details → Extension options**, click **Connect Google Account**, and approve Google Sheets access.
 
+The normal build validates `oauth.local.json` before replacing `dist`. If the local OAuth configuration is incomplete, the last working build remains intact. To deliberately rebuild a non-connected extension while resolving OAuth setup, run `npm run build -- --without-oauth`; this omits the manifest OAuth block and therefore cannot connect to Google Sheets.
+
 Chrome's [`identity.getAuthToken`](https://developer.chrome.com/docs/extensions/reference/api/identity) obtains and caches short-lived access tokens. The project never writes tokens to `chrome.storage`, files, logs, or source control. A rejected/expired token is removed from Chrome's cache and requested again. **Disconnect** clears Chrome's cached authorization state.
 
 ## OAuth scope
