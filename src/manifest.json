@@ -12,6 +12,14 @@
     "type": "module"
   },
   "options_page": "options/options.html",
-  "permissions": ["activeTab", "identity", "scripting", "storage"],
-  "host_permissions": ["https://sheets.googleapis.com/*"]
+  "permissions": [
+    "activeTab",
+    "identity",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://sheets.googleapis.com/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw6tmlDXf7ldsXw+iGUHtyNKU1mZWTREnE/Do29KwgtB8EBZqfU/qfAYsakasNqY9ic7dbb9EcCEjwlRy/MWkRqitEsNVgtuFm3CXXOhQoyWV73V9s04YtABLb6nwy/n6WBdBkV6nLQS/RIQCC2tcksuoC617AgBDVD6e8QvANL2Q+izjl5xByAFZQUF/oPFjspAH5BjpzUOb8Avz/uJv1AWPniQBKtPl1AscGNeVsGdZtc2vG0Bc43fMI7qSwuAKOzohMLrD1fVG/QQzzWuL65Du5Wg+YxwdiBsPAWD8oxAJCJSfYuZz330S26PgNUoc8aD0spW9BKmXFlhjta7XKQIDAQAB"
 }

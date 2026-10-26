@@ -1,7 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GoogleSheetsClient, GoogleSheetsApiError } from "../src/sheets/api";
 
 describe("GoogleSheetsClient", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("binds browser fetch to its global receiver", async () => {
+    vi.stubGlobal("fetch", function (this: unknown) {
+      if (this !== globalThis) throw new TypeError("Illegal invocation");
+      return Promise.resolve(new Response(JSON.stringify({ sheets: [] }), { status: 200 }));
+    });
+
+    await expect(new GoogleSheetsClient("test-token").getMetadata("sheet-id"))
+      .resolves.toEqual({ sheets: [] });
+  });
+
   it("authorizes and appends a row through the Sheets API", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ updates: { updatedRows: 1 } }), {
       status: 200, headers: { "Content-Type": "application/json" }

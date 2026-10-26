@@ -73,6 +73,7 @@ async function loadRecords(): Promise<void> {
 }
 
 async function load(): Promise<void> {
+  document.querySelector<HTMLElement>("#redirect-uri")!.textContent = chrome.identity.getRedirectURL("google-oauth");
   const response = await chrome.runtime.sendMessage({ type: "GET_SETTINGS" });
   spreadsheetId.value = response.settings.spreadsheetId;
   sheetName.value = response.settings.sheetName;
@@ -90,8 +91,20 @@ form.addEventListener("submit", async (event) => {
 });
 
 connectButton.addEventListener("click", async () => {
-  const response = await chrome.runtime.sendMessage({ type: "CONNECT_GOOGLE" });
-  setMessage(response.ok ? "Google account connected." : response.error, response.ok ? "success" : "error");
+  connectButton.disabled = true;
+  setMessage("Connecting to Google…");
+  try {
+    if (!(await saveSettings())) return;
+    const response = await chrome.runtime.sendMessage({ type: "CONNECT_GOOGLE" });
+    const success = response.headerRow
+      ? `Connection successful. Tracker headers found on row ${response.headerRow}.`
+      : "Google authorization succeeded. Enter your spreadsheet URL and use Test Connection to verify the tracker.";
+    setMessage(response.ok ? success : response.error, response.ok ? "success" : "error");
+  } catch {
+    setMessage("Could not contact the extension. Reload it in edge://extensions and reopen settings.", "error");
+  } finally {
+    connectButton.disabled = false;
+  }
 });
 
 disconnectButton.addEventListener("click", async () => {

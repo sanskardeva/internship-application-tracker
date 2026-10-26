@@ -1,5 +1,6 @@
 node_modules/
 dist/
+internship-tracker-edge.zip
 .dist-staging/
 .dist-backup*/
 coverage/

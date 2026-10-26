@@ -4,6 +4,16 @@ Stage 2 uses the browser Identity API and the Google Sheets REST API. The spread
 
 ## Google Cloud and OAuth setup
 
+### Portable Edge development build
+
+The source manifest includes a public development key so unpacked builds use a consistent extension ID across machines and paths. The key is public identification material; no private key is included. Store distribution may assign a different identity.
+
+For a configured portable build, set the existing Edge Web application client ID in the ignored `oauth.local.json`, then run `npm run package:edge` (requires the `zip` utility). This builds `dist` and creates the ignored `internship-tracker-edge.zip`, printing the stable redirect URI. Register that URI under the existing Google OAuth client's **Authorized redirect URIs**, retaining older URIs while older installations are in use.
+
+Extract the ZIP to a permanent folder on each machine and load that folder using **Load unpacked** in `edge://extensions`. The built files already contain the public OAuth client ID, so recipient machines do not need Node, `oauth.local.json`, or a rebuild. Each browser profile still signs into Google and saves its spreadsheet destination separately. The archive does not include saved browser settings, tokens, or application records. Keep the archive out of Git as a user-configured build.
+
+Adding the manifest key changes the identity of older unpacked installations that did not use it. Load the new build as a separate installation and configure its destination again; settings and pending records stay with the old identity. Verify the new connection before removing the old installation. The current installation's exact redirect URI is also displayed under **Google connection setup** in extension options.
+
 1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create or select a project for this extension.
 2. Open **APIs & Services → Library**, search for **Google Sheets API**, and enable it. The extension does not need the Google Drive API.
 3. Open **Google Auth Platform** (some consoles still label this **OAuth consent screen**). Configure Branding with an app name, support email, and developer contact.
@@ -54,6 +64,8 @@ It permits reading and writing Google Sheets. This is the minimum practical scop
 4. Ensure one row within the first 50 rows contains all required headers:
    `Role`, `Company`, `Industry`, `Location`, `Apply Date`, `Open Date`, `Deadline`, `Status`, `Job URL`, and `Notes`.
 5. Click **Save Settings**, then **Test Connection**. The test verifies OAuth, spreadsheet access, tab existence, and all required headers.
+
+**Connect Google Account** saves the current destination and asks Google to show an account chooser on Edge. If a spreadsheet is selected, it also verifies the tab and headers before reporting a successful connection. Without a destination, the message confirms authorization only. Ordinary tracking requests do not force account selection; Google may authorize them without showing a window when an existing Google session and consent suffice. The Sheets client binds the default browser fetch function to its global receiver for compatibility with Edge service workers.
 
 Headers may be reordered and may contain extra whitespace. They are matched by normalized header name, not by fixed column letter. Missing headers stop synchronization with an actionable error. The extension appends through the Sheets [`values.append`](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/append) endpoint using raw values and does not touch dashboard/count cells. Raw input keeps extracted page text from being interpreted as a spreadsheet formula; dates are written consistently as `YYYY-MM-DD` text.
 

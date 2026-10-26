@@ -15,7 +15,7 @@ export class GoogleSheetsApiError extends Error {
 type Fetcher = typeof fetch;
 
 export class GoogleSheetsClient {
-  constructor(private readonly token: string, private readonly fetcher: Fetcher = fetch) {}
+  constructor(private readonly token: string, private readonly fetcher: Fetcher = globalThis.fetch.bind(globalThis)) {}
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const response = await this.fetcher(`https://sheets.googleapis.com/v4/${path}`, {

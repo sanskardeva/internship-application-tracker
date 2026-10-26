@@ -26,6 +26,43 @@ npm run check
 
 `npm run dev` rebuilds the extension while you work. Tests use synthetic DOM fixtures; no real job applications are needed.
 
+## Load in Microsoft Edge
+
+1. Follow the [Google Sheets setup guide](docs/google-sheets-integration.md) to configure an Edge **Web application** OAuth client and the ignored `oauth.local.json` file. An existing client can be reused.
+2. Run `npm install` and `npm run build` from the repository folder.
+3. Open `edge://extensions`, turn on **Developer mode**, and choose **Load unpacked**.
+4. Select this repository's `dist` folder.
+5. Open **Details → Extension options**. Under **Google connection setup**, copy the redirect URI and add it to the OAuth client's **Authorized redirect URIs** if it is not already registered. Keep older URIs for older installations that still use them.
+6. Enter the spreadsheet URL and tab name (`Internship Tracker` by default), then click **Connect Google Account**. Select the account with access to the tracker. A successful connection reports the discovered header row.
+7. Open a job posting, choose **Track Current Application**, review the fields, and select **Add to Tracker**.
+
+After source changes, rebuild, click **Reload** on the extension card, and reopen the popup or settings page.
+
+## Install on another machine without building
+
+A portable build includes the extension's OAuth client ID and stable development identity. Each browser profile signs into Google and saves its own spreadsheet destination; tokens, spreadsheet settings, and application records are not transferred.
+
+On a configured development machine with dependencies installed and a valid `edgeClientId` in `oauth.local.json`, run:
+
+```sh
+npm run package:edge
+```
+
+This requires the `zip` utility and creates `internship-tracker-edge.zip` in the repository folder. It also prints the redirect URI, which needs to be registered once for that OAuth client. The source manifest's public key keeps the development ID consistent across machines.
+
+On the destination machine:
+
+1. Copy the ZIP and extract it into a permanent folder.
+2. Open `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**.
+3. Select the extracted folder containing `manifest.json`.
+4. Open **Details → Extension options**, enter the spreadsheet URL and tab name, and click **Connect Google Account**.
+
+The destination machine does not need Node/npm, a local OAuth configuration file, or a new OAuth client. Google Cloud testing restrictions still apply to the account being used.
+
+The ZIP, `dist`, and `oauth.local.json` are excluded from Git. Cloning the GitHub repository retrieves the source and these instructions, not a configured portable build. Transfer the ZIP separately, or use the development setup above to build from a clone.
+
+Portable builds are snapshots. To update one, generate a new ZIP and replace the contents of the same extracted folder, then click **Reload** in Edge. Keeping the same folder and extension identity preserves that installation's local settings. See the [setup guide](docs/google-sheets-integration.md#portable-edge-development-build) for migration details when replacing an older extension identity.
+
 ## Load in Chrome
 
 1. Run `npm run build`.

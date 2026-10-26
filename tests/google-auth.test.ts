@@ -30,6 +30,7 @@ describe("Google OAuth capability paths", () => {
       expect(request.searchParams.get("redirect_uri")).toBe(redirectUri);
       expect(request.searchParams.get("response_type")).toBe("token");
       expect(request.searchParams.get("scope")).toBe(scope);
+      expect(request.searchParams.has("prompt")).toBe(false);
       return `${redirectUri}#access_token=edge-token&token_type=Bearer&scope=${encodeURIComponent(scope)}&state=${request.searchParams.get("state")}`;
     });
     const auth = createGoogleAuthenticator(environment({
@@ -54,6 +55,19 @@ describe("Google OAuth capability paths", () => {
     }));
 
     await expect(auth.getToken(true)).resolves.toEqual({ token: "edge-token", provider: "web" });
+  });
+
+  it("asks Google to show the account chooser only for an explicit connection", async () => {
+    const redirectUri = "https://edge-extension-id.chromiumapp.org/google-oauth";
+    const launchWebAuthFlow = vi.fn(async ({ url }: { url: string }) => {
+      expect(new URL(url).searchParams.get("prompt")).toBe("select_account");
+      return `${redirectUri}#access_token=edge-token&token_type=Bearer&scope=${encodeURIComponent(scope)}&state=expected-state`;
+    });
+    const auth = createGoogleAuthenticator(environment({
+      identity: { getRedirectURL: () => redirectUri, launchWebAuthFlow }, edgeClientId: "edge-client.apps.googleusercontent.com"
+    }));
+
+    await expect(auth.getToken(true, true)).resolves.toEqual({ token: "edge-token", provider: "web" });
   });
 
   it("rejects a redirect with a mismatched state", async () => {

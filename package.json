@@ -5,6 +5,7 @@
   "description": "A privacy-conscious Chrome extension for tracking internship applications.",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package:edge": "node scripts/package-edge.mjs",
     "dev": "node scripts/build.mjs --watch",
     "test": "vitest run",
     "test:watch": "vitest",

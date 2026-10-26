@@ -85,8 +85,12 @@ async function handleMessage(message: ExtensionMessage): Promise<unknown> {
     }
     case "CONNECT_GOOGLE":
       try {
-        await withGoogleSheetsClient(true, async () => undefined);
-        return { ok: true };
+        const settings = await getSettings();
+        const schema = await withGoogleSheetsClient(true, async (client) => {
+          if (settings.spreadsheetId) return testTrackerConnection(client, settings);
+          return undefined;
+        }, true);
+        return { ok: true, headerRow: schema?.headerRow };
       } catch (error) {
         return { ok: false, error: usefulError(error) };
       }

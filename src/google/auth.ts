@@ -37,7 +37,7 @@ function unsupported(error: unknown): boolean {
   return /not supported|not implemented|unsupported/i.test(message);
 }
 
-function buildGoogleAuthorizationUrl(clientId: string, redirectUri: string, state: string): string {
+function buildGoogleAuthorizationUrl(clientId: string, redirectUri: string, state: string, selectAccount: boolean): string {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: clientId,
@@ -47,6 +47,7 @@ function buildGoogleAuthorizationUrl(clientId: string, redirectUri: string, stat
     state,
     include_granted_scopes: "true"
   }).toString();
+  if (selectAccount) url.searchParams.set("prompt", "select_account");
   return url.toString();
 }
 
@@ -73,12 +74,12 @@ export function createGoogleAuthenticator(environment: AuthEnvironment) {
   const canUseChrome = (): boolean => Boolean(chromeClientId(environment) && typeof environment.identity.getAuthToken === "function");
   const canUseWeb = (): boolean => Boolean(environment.edgeClientId && typeof environment.identity.launchWebAuthFlow === "function" && typeof environment.identity.getRedirectURL === "function");
 
-  async function webToken(interactive: boolean): Promise<AccessToken> {
+  async function webToken(interactive: boolean, selectAccount: boolean): Promise<AccessToken> {
     if (!canUseWeb()) throw new Error("Google OAuth is not configured for this browser. Add edgeClientId to oauth.local.json, rebuild, and reload the extension.");
     const redirectUri = environment.identity.getRedirectURL!("google-oauth");
     const state = environment.createState();
     const redirect = await environment.identity.launchWebAuthFlow!({
-      url: buildGoogleAuthorizationUrl(environment.edgeClientId, redirectUri, state), interactive
+      url: buildGoogleAuthorizationUrl(environment.edgeClientId, redirectUri, state, selectAccount), interactive
     });
     if (!redirect) throw new Error("Google authorization did not return a redirect URL.");
     return { token: accessTokenFromRedirect(redirect, redirectUri, state), provider: "web" };
@@ -87,7 +88,7 @@ export function createGoogleAuthenticator(environment: AuthEnvironment) {
   return {
     configured: (): boolean => canUseChrome() || canUseWeb(),
     provider: (): AuthProvider | undefined => canUseChrome() ? "chrome" : canUseWeb() ? "web" : undefined,
-    getToken: async (interactive: boolean): Promise<AccessToken> => {
+    getToken: async (interactive: boolean, selectAccount = false): Promise<AccessToken> => {
       if (canUseChrome()) {
         try {
           const result = await environment.identity.getAuthToken!({ interactive });
@@ -98,7 +99,7 @@ export function createGoogleAuthenticator(environment: AuthEnvironment) {
           if (!unsupported(error) || !canUseWeb()) throw error;
         }
       }
-      return webToken(interactive);
+      return webToken(interactive, selectAccount);
     },
     invalidateChromeToken: async (token: AccessToken): Promise<void> => {
       if (token.provider === "chrome" && typeof environment.identity.removeCachedAuthToken === "function") {
@@ -130,9 +131,9 @@ export function hasOAuthConfiguration(): boolean {
   return runtimeAuthenticator().configured();
 }
 
-export async function withGoogleSheetsClient<T>(interactive: boolean, operation: (client: GoogleSheetsClient) => Promise<T>): Promise<T> {
+export async function withGoogleSheetsClient<T>(interactive: boolean, operation: (client: GoogleSheetsClient) => Promise<T>, selectAccount = false): Promise<T> {
   const authenticator = runtimeAuthenticator();
-  let accessToken = await authenticator.getToken(interactive);
+  let accessToken = await authenticator.getToken(interactive, selectAccount);
   try {
     return await operation(new GoogleSheetsClient(accessToken.token));
   } catch (error) {
