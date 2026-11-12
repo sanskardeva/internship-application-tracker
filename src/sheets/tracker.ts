@@ -46,6 +46,12 @@ export async function appendApplication(
   const sheet = quoteSheetName(settings.sheetName);
   const first = columnToA1(connection.schema.firstColumn);
   const last = columnToA1(connection.schema.lastColumn);
-  const range = `${sheet}!${first}${connection.schema.headerRow}:${last}`;
-  await client.appendValues(settings.spreadsheetId, range, serializeApplicationRow(application, connection.schema));
+  const startRow = connection.schema.headerRow + 1;
+  const dataRange = `${sheet}!${first}${startRow}:${last}`;
+  const existing = await client.getValues(settings.spreadsheetId, dataRange, "FORMULA");
+  const rows = existing.values ?? [];
+  const emptyIndex = rows.findIndex((row) => row.every((value) => value === "" || value === null || value === undefined));
+  const row = startRow + (emptyIndex === -1 ? rows.length : emptyIndex);
+  const result = await client.updateValues(settings.spreadsheetId, `${sheet}!${first}${row}:${last}${row}`, serializeApplicationRow(application, connection.schema));
+  if (result.updatedRows !== 1) throw new Error("Google Sheets did not confirm that the application row was written. Check the tracker before retrying.");
 }

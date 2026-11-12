@@ -14,16 +14,17 @@ describe("GoogleSheetsClient", () => {
       .resolves.toEqual({ sheets: [] });
   });
 
-  it("authorizes and appends a row through the Sheets API", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ updates: { updatedRows: 1 } }), {
+  it("authorizes and writes a row as raw values through the Sheets API", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ updatedRows: 1 }), {
       status: 200, headers: { "Content-Type": "application/json" }
     }));
     const client = new GoogleSheetsClient("test-token", fetcher);
-    await client.appendValues("sheet-id", "'Internship Tracker'!A1:J", ["Role", "Company"]);
+    await client.updateValues("sheet-id", "'Internship Tracker'!A16:J16", ["Role", "Company"]);
 
     const [url, init] = fetcher.mock.calls[0];
     expect(String(url)).toContain("sheets.googleapis.com/v4/spreadsheets/sheet-id/values/");
-    expect(String(url)).toContain(":append?valueInputOption=RAW");
+    expect(String(url)).toContain("?valueInputOption=RAW");
+    expect(init?.method).toBe("PUT");
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-token");
     expect(JSON.parse(String(init?.body))).toEqual({ majorDimension: "ROWS", values: [["Role", "Company"]] });
   });

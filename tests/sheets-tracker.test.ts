@@ -15,12 +15,13 @@ function response(value: unknown): Response {
 }
 
 describe("tracker Sheets workflow", () => {
-  it("reads headers/data, detects a URL duplicate, and appends only when requested", async () => {
+  it("detects a URL duplicate and writes to the first empty row despite later data", async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(response({ sheets: [{ properties: { title: "Internship Tracker" } }] }))
       .mockResolvedValueOnce(response({ values: [headers] }))
       .mockResolvedValueOnce(response({ values: [["Software Intern", "Acme", "", "Remote", "2026-08-22", "", "", "Applied", "https://jobs.example.com/123", ""]] }))
-      .mockResolvedValueOnce(response({ updates: { updatedRows: 1 } }));
+      .mockResolvedValueOnce(response({ values: [["Software Intern", "Acme"], [], ["existing entry"]] }))
+      .mockResolvedValueOnce(response({ updatedRows: 1 }));
     const client = new GoogleSheetsClient("token", fetcher);
     const settings = { spreadsheetId: "sheet-id", sheetName: "Internship Tracker" };
 
@@ -29,8 +30,37 @@ describe("tracker Sheets workflow", () => {
     expect(fetcher).toHaveBeenCalledTimes(3);
 
     await appendApplication(client, settings, candidate, result.connection);
-    expect(fetcher).toHaveBeenCalledTimes(4);
-    const appendBody = JSON.parse(String(fetcher.mock.calls[3][1]?.body));
+    expect(fetcher).toHaveBeenCalledTimes(5);
+    expect(String(fetcher.mock.calls[3][0])).toContain("valueRenderOption=FORMULA");
+    expect(decodeURIComponent(String(fetcher.mock.calls[4][0]))).toContain("'Internship Tracker'!A3:J3");
+    const appendBody = JSON.parse(String(fetcher.mock.calls[4][1]?.body));
     expect(appendBody.values[0]).toContain("2026-08-23");
+  });
+
+  it("treats formulas and zero values as occupied and respects the discovered header row", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ sheets: [{ properties: { title: "Internship Tracker" } }] }))
+      .mockResolvedValueOnce(response({ values: [...Array.from({ length: 14 }, () => []), headers] }))
+      .mockResolvedValueOnce(response({ values: [["Existing"]] }))
+      .mockResolvedValueOnce(response({ values: [["Existing"], ["=\"\""], [0]] }))
+      .mockResolvedValueOnce(response({ updatedRows: 1 }));
+    const client = new GoogleSheetsClient("token", fetcher);
+    const settings = { spreadsheetId: "sheet-id", sheetName: "Internship Tracker" };
+    const { connection } = await findTrackerDuplicates(client, settings, candidate);
+    await appendApplication(client, settings, candidate, connection);
+    expect(decodeURIComponent(String(fetcher.mock.calls[4][0]))).toContain("'Internship Tracker'!A19:J19");
+  });
+
+  it("does not report success when the API does not confirm a row update", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ sheets: [{ properties: { title: "Internship Tracker" } }] }))
+      .mockResolvedValueOnce(response({ values: [headers] }))
+      .mockResolvedValueOnce(response({ values: [] }))
+      .mockResolvedValueOnce(response({ values: [] }))
+      .mockResolvedValueOnce(response({ updatedRows: 0 }));
+    const client = new GoogleSheetsClient("token", fetcher);
+    const settings = { spreadsheetId: "sheet-id", sheetName: "Internship Tracker" };
+    const { connection } = await findTrackerDuplicates(client, settings, candidate);
+    await expect(appendApplication(client, settings, candidate, connection)).rejects.toThrow("did not confirm");
   });
 });

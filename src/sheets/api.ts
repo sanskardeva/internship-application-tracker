@@ -39,14 +39,14 @@ export class GoogleSheetsClient {
     return this.request(`spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties.title`);
   }
 
-  getValues(spreadsheetId: string, range: string): Promise<ValueRange> {
-    return this.request(`spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE`);
+  getValues(spreadsheetId: string, range: string, render: "FORMATTED_VALUE" | "FORMULA" = "FORMATTED_VALUE"): Promise<ValueRange> {
+    return this.request(`spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?majorDimension=ROWS&valueRenderOption=${render}`);
   }
 
-  appendValues(spreadsheetId: string, range: string, row: string[]): Promise<unknown> {
+  updateValues(spreadsheetId: string, range: string, row: string[]): Promise<{ updatedRows?: number }> {
     return this.request(
-      `spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-      { method: "POST", body: JSON.stringify({ majorDimension: "ROWS", values: [row] }) }
+      `spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
+      { method: "PUT", body: JSON.stringify({ majorDimension: "ROWS", values: [row] }) }
     );
   }
 }
